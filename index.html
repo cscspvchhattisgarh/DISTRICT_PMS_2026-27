@@ -45,7 +45,32 @@
         padding: 0 !important;
       }
       .no-print { display: none !important; }
-      #printPage1 {
+
+      /* Single-Page Scorecard Print Mode */
+      body.printing-scorecard #printPage1,
+      body.printing-scorecard #activitySection,
+      body.printing-scorecard #leaderboardSection,
+      body.printing-scorecard #printFooter {
+        display: none !important;
+      }
+      body.printing-scorecard #printPage2And3 {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      body.printing-scorecard #scorecardSection {
+        display: block !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      body.printing-scorecard #scorecardSheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 4mm 6mm !important;
+      }
+
+      /* Standard 3-Page Report Print Mode */
+      body:not(.printing-scorecard) #printPage1 {
         page-break-after: always !important;
         break-after: page !important;
         height: 188mm !important;
@@ -90,7 +115,7 @@
       .chart-box { height: 76mm !important; width: 100% !important; }
       #printPage2And3 { width: 100% !important; }
       .table-container { max-height: none !important; overflow: visible !important; }
-      table {
+      body:not(.printing-scorecard) table {
         width: 100% !important;
         table-layout: auto !important;
         font-size: var(--print-font-size, 8.5px) !important;
@@ -99,7 +124,7 @@
       thead { display: table-header-group !important; }
       thead th { position: static !important; padding: 4px 4px !important; font-size: 8px !important; }
       tbody tr { page-break-inside: avoid !important; break-inside: avoid !important; }
-      tbody td { padding: var(--print-cell-pad, 3.5px 4px) !important; line-height: 1.15 !important; }
+      body:not(.printing-scorecard) tbody td { padding: var(--print-cell-pad, 3.5px 4px) !important; line-height: 1.15 !important; }
       tr.force-page-3 { page-break-before: always !important; break-before: page !important; }
       #printFooter {
         display: flex !important;
@@ -232,7 +257,7 @@
         </div>
       </div>
 
-      <!-- Top KPI Cards (Stacked + Daily Required Run-Rate + MoM Momentum) -->
+      <!-- Top KPI Cards -->
       <div id="kpiGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
         <!-- TXN Card -->
         <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 border-t-4 border-t-blue-600 flex flex-col justify-between">
@@ -365,12 +390,15 @@
 
     <!-- Navigation Tabs & Status Quick-Filters -->
     <div class="flex flex-wrap justify-between items-center gap-3 mb-4 no-print">
-      <div class="inline-flex bg-slate-200 p-1 rounded-xl">
+      <div class="inline-flex flex-wrap bg-slate-200 p-1 rounded-xl gap-1">
         <button onclick="switchTab('activity')" id="tabActivityBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-blue-950 shadow-sm transition">
           📊 Business Activity Wise Table
         </button>
         <button onclick="switchTab('leaderboard')" id="tabLeaderboardBtn" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
           🏆 District Ranking Leaderboard (33 Districts)
+        </button>
+        <button onclick="switchTab('scorecard')" id="tabScorecardBtn" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+          📋 District Scorecard (Slide Format)
         </button>
       </div>
 
@@ -440,7 +468,7 @@
         <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 class="text-sm font-bold text-slate-800">District Performance Ranking (33 Districts)</h3>
-            <p class="text-xs text-slate-500 no-print">District ke naam par click karke detailed report dekhein, ya "📲 DM Msg" / "📝 Memo" se direct action lein</p>
+            <p class="text-xs text-slate-500 no-print">District ke naam par click karke detailed report dekhein, ya "📲 DM Msg" / "📝 Memo" / "📋 Card" se direct action lein</p>
           </div>
           <div class="flex items-center gap-2 no-print">
             <select id="rankSortBy" onchange="renderLeaderboard()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 font-bold bg-white">
@@ -471,6 +499,110 @@
             </thead>
             <tbody id="leaderboardBody" class="divide-y divide-slate-200"></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: DISTRICT SCORECARD (SLIDE REPORT FORMAT) -->
+    <div id="scorecardSection" class="hidden">
+      <!-- Top Controls for Scorecard Tab -->
+      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 mb-4 flex flex-wrap justify-between items-center gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">Select District for Scorecard</label>
+            <select id="scDistrictSelect" onchange="onScorecardDistrictChange()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-slate-900 bg-slate-50 focus:ring-2 focus:ring-blue-600 focus:outline-none">
+              <option value="ALL">ALL DISTRICTS (STATE TOTAL)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">DM / DC Name</label>
+            <input type="text" id="scDmNameInput" oninput="syncScorecardDmName(this.value)" placeholder="Enter DM / DC Name..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">Scorecard Metric</label>
+            <select id="scMetricSelect" onchange="renderDistrictScorecard()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 bg-white">
+              <option value="rev" selected>Revenue (REV in ₹ Lakh)</option>
+              <option value="amt">Amount (AMT in ₹ Lakh)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="printDistrictScorecard()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition">
+            🖨️ Print / Save Slide PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- SLIDE-STYLE DISTRICT SCORECARD SHEET -->
+      <div id="scorecardSheet" class="bg-white rounded-2xl shadow-md border border-slate-300 p-6 md:p-8 num-font">
+        <!-- Slide Header -->
+        <div class="mb-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700">DISTRICT SCORECARD</div>
+          <h2 id="scSlideDistrictTitle" class="text-2xl md:text-4xl font-extrabold text-[#0b2545] tracking-tight mt-0.5">District name</h2>
+          <div class="flex flex-wrap items-center gap-2 text-xs md:text-sm font-medium text-slate-600 mt-1.5">
+            <span>DM/DC <strong id="scSlideDmName" contenteditable="true" onblur="saveScorecardDmInline(this.innerText)" class="text-slate-800 border-b border-dashed border-slate-400 px-1 focus:outline-none">{NAME}</strong></span>
+            <span class="text-slate-400">/</span>
+            <span>Annual target <strong id="scSlideFyTgt" class="text-slate-900 font-bold">₹0.00 L</strong></span>
+            <span class="text-slate-400">/</span>
+            <span>H1 attainment <strong id="scSlideH1Pct" class="text-slate-900 font-bold">0%</strong></span>
+            <span class="text-slate-400">/</span>
+            <span>H1 gap <strong id="scSlideH1Gap" class="text-slate-900 font-bold">₹0.00 L</strong></span>
+            <span class="text-slate-400">/</span>
+            <span>FY balance <strong id="scSlideFyBal" class="text-slate-900 font-bold">₹0.00 L</strong></span>
+          </div>
+        </div>
+
+        <!-- Two-Column Slide Body: Left Vertical Table + Right HY2 Priorities -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left 8 Columns: Vertical-wise Annual Target, H1 & FY Table -->
+          <div class="lg:col-span-8">
+            <div class="overflow-x-auto border border-slate-200 rounded-md">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#0b2545] text-white font-bold">
+                    <th class="px-3 py-2 border-r border-slate-700">Vertical</th>
+                    <th class="px-2.5 py-2 text-right border-r border-slate-700">Annual target</th>
+                    <th class="px-2.5 py-2 text-right border-r border-slate-700">H1 target</th>
+                    <th class="px-2.5 py-2 text-right border-r border-slate-700">H1 actual</th>
+                    <th class="px-2.5 py-2 text-center border-r border-slate-700">H1 %</th>
+                    <th class="px-2.5 py-2 text-right border-r border-slate-700">H1 gap</th>
+                    <th class="px-2.5 py-2 text-right">FY balance</th>
+                  </tr>
+                </thead>
+                <tbody id="scVerticalBody" class="divide-y divide-slate-200 text-slate-800"></tbody>
+                <tfoot>
+                  <tr id="scTotalRow" class="bg-[#dceee8] font-extrabold text-[#0b2545] border-t-2 border-slate-400">
+                    <td class="px-3 py-2">District tab total</td>
+                    <td id="scTotFyTgt" class="px-2.5 py-2 text-right">0.00</td>
+                    <td id="scTotH1Tgt" class="px-2.5 py-2 text-right">0.00</td>
+                    <td id="scTotH1Act" class="px-2.5 py-2 text-right">0.00</td>
+                    <td id="scTotH1Pct" class="px-2.5 py-2 text-center">0%</td>
+                    <td id="scTotH1Gap" class="px-2.5 py-2 text-right">0.00</td>
+                    <td id="scTotFyBal" class="px-2.5 py-2 text-right">0.00</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2">
+              ₹ lakh. FY balance = Annual target less H1 actual. Negative values show a surplus. A dash indicates a zero target.
+            </p>
+          </div>
+
+          <!-- Right 4 Columns: HY2 Priorities Sidebar -->
+          <div class="lg:col-span-4 lg:border-l-2 lg:border-slate-300 lg:pl-5 flex flex-col justify-between h-full space-y-5">
+            <div>
+              <h3 class="text-xl md:text-2xl font-extrabold text-[#0b2545] mb-3">HY2 priorities</h3>
+              <div id="scPrioritiesContainer" class="space-y-4">
+                <!-- Dynamic Top 2 Gap Verticals Rendered Here -->
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200">
+              <p class="text-xs font-extrabold text-[#0b2545] leading-snug">
+                DM/DC to record weekly commitments with the vertical heads.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -544,7 +676,7 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Editable Official Letter / WhatsApp Advisory Draft (Includes Service-Wise Target, Achievement, Shortfall, % & State Rank)</label>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Editable Official Letter / WhatsApp Advisory Draft</label>
           <textarea id="advisoryTextArea" rows="16" class="w-full border border-slate-300 rounded-xl p-3.5 text-xs font-mono text-slate-800 leading-relaxed focus:ring-2 focus:ring-rose-600 focus:outline-none"></textarea>
         </div>
 
@@ -560,9 +692,8 @@
     </div>
   </div>
 
-  <!-- MODAL 3: VC REVIEW PRESENTATION MODE (FULL-SCREEN SPOTLIGHT SLIDE VIEW) -->
+  <!-- MODAL 3: VC REVIEW PRESENTATION MODE -->
   <div id="vcReviewModal" class="fixed inset-0 bg-slate-950 text-white z-50 hidden flex flex-col justify-between p-6 md:p-10 no-print">
-    <!-- VC Top Bar -->
     <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-800 pb-4">
       <div class="flex items-center gap-3">
         <span class="bg-purple-600 text-white text-xs font-extrabold px-3 py-1 rounded-lg uppercase tracking-wider">🎥 VC Review Spotlight</span>
@@ -580,12 +711,8 @@
       </div>
     </div>
 
-    <!-- VC Center Slide Content -->
-    <div id="vcSlideContent" class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto py-6 overflow-auto num-font">
-      <!-- Dynamic Slide Content Rendered Here -->
-    </div>
+    <div id="vcSlideContent" class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto py-6 overflow-auto num-font"></div>
 
-    <!-- VC Bottom Navigation Pills -->
     <div class="flex flex-wrap justify-between items-center gap-3 border-t border-slate-800 pt-4 text-xs text-slate-400">
       <div class="flex flex-wrap gap-2">
         <button onclick="goToVCSlide(0)" id="vcDot0" class="vc-dot px-3 py-1.5 rounded-lg font-bold bg-purple-600 text-white">1. Executive Summary</button>
@@ -599,9 +726,9 @@
   </div>
 
   <script>
-    // APNA DEPLOYED WEB APP URL YAHAN PASTE KAREIN
     const API_URL = "https://script.google.com/macros/s/AKfycbyg2DZmEefG91hl2Yhlrqh2AA1tuaQP0z8nFfBfYNXrkf8hWwibvs6OrGmybSnsO1o8ng/exec";
     const LOCAL_CACHE_KEY = "CSC_CG_PMS_LOCAL_V2";
+    const DM_NAMES_STORAGE_KEY = "CSC_CG_DM_NAMES_MAP_V1";
 
     let rawData = [];
     let currentFilteredRows = [];
@@ -617,6 +744,8 @@
     let syncTimer = null;
     let currentSyncPct = 0;
 
+    let dmDirectoryMap = JSON.parse(localStorage.getItem(DM_NAMES_STORAGE_KEY) || "{}");
+
     const periodIndexMap = {
       "APRIL": 0, "MAY": 1, "JUNE": 2, "QUARTER 1": 3,
       "JULY": 4, "AUGUST": 5, "SEPTEMBER": 6, "QUARTER 2": 7,
@@ -631,6 +760,49 @@
       "QUARTERLY": ["QUARTER 1", "QUARTER 2", "QUARTER 3", "QUARTER 4"],
       "HALFYEARLY": ["HALF YEARLY 1 (APR-SEP)", "HALF YEARLY 2 (OCT-MAR)"],
       "ANNUALLY": ["YEARLY"]
+    };
+
+    // Exact 18 Verticals matching Google Sheet Dropdown
+    const SCORECARD_VERTICAL_ORDER = [
+      "AGRICULTURE",
+      "CSC ACADEMY",
+      "DIGIPAY & OTHER FI",
+      "E-RECHARGE",
+      "EDISTRICT SERVICES",
+      "EDUCATION",
+      "EOFFICE ,ESIGN",
+      "G2C PORTAL SERVICES",
+      "GRAMEEN E-STORE",
+      "HEALTH",
+      "INSURANCE",
+      "IRCTC - TRAVEL",
+      "PROJECT MANAGEMENT",
+      "PSU BANKING",
+      "PVT BANKING",
+      "SKILL",
+      "TELE LAW",
+      "UIDAI"
+    ];
+
+    const VERTICAL_ACTION_HINTS = {
+      "AGRICULTURE": { action: "Mobilize FPOs, Kisan e-Mart & soil testing registrations.", kpi: "Farmer registrations & input orders" },
+      "CSC ACADEMY": { action: "Drive CSC Academy center activations & student batch enrollments.", kpi: "Active Academy centers & enrollments" },
+      "DIGIPAY & OTHER FI": { action: "Deploy Micro ATMs in ADSK Gram Panchayats & boost AEPS volume.", kpi: "Active DigiPay VLEs & Micro ATM txns" },
+      "E-RECHARGE": { action: "Drive mobile/DTH recharge & utility bill payments via Digital Seva.", kpi: "Daily B2C wallet utilization" },
+      "EDISTRICT SERVICES": { action: "Clear pending caste, income & domicile applications with VLEs.", kpi: "Zero pendency in e-District portal" },
+      "EDUCATION": { action: "Promote Olympiad, NIELIT & digital literacy registrations.", kpi: "Student registrations & fee collections" },
+      "EOFFICE ,ESIGN": { action: "Onboard institutional clients & push DSC renewals across blocks.", kpi: "DSC tokens issued & e-Sign volume" },
+      "G2C PORTAL SERVICES": { action: "Review Passport, PAN & BBPS queues with VLEs and resolve pending cases.", kpi: "Completed G2C & BBPS transactions" },
+      "GRAMEEN E-STORE": { action: "Increase VLE distributor orders & FMCG/electronics procurement.", kpi: "Monthly GMV & active e-Store VLEs" },
+      "HEALTH": { action: "Activate Ayushman Bharat & Tele-consultation camps at block level.", kpi: "Ayushman cards generated & consultations" },
+      "INSURANCE": { action: "Conduct motor & health insurance renewal drives with active VLEs.", kpi: "Policies issued & premium collected" },
+      "IRCTC - TRAVEL": { action: "Activate IRCTC & flight booking logins for high-footfall CSCs.", kpi: "Active IRCTC agents & ticket bookings" },
+      "PROJECT MANAGEMENT": { action: "Confirm PMU milestones, billing dates and collections.", kpi: "Milestones accepted and invoices booked" },
+      "PSU BANKING": { action: "Monitor BC transaction volume & resolve dormant kiosk issues.", kpi: "Daily AEPS/BC banking transactions" },
+      "PVT BANKING": { action: "Scale loan collection & CASA account opening via BC agents.", kpi: "EMI collections & new accounts opened" },
+      "SKILL": { action: "Enroll rural youth in PMGDISHA, Cyber Security & vocational courses.", kpi: "Student enrollments & certifications" },
+      "TELE LAW": { action: "Coordinate with PLVs to ensure 100% case registration & advice.", kpi: "Registered & disposed Tele-Law cases" },
+      "UIDAI": { action: "Ensure 100% Aadhaar packet upload & zero operator suspension.", kpi: "Active Aadhaar kits & daily enrollment count" }
     };
 
     function getMomMonthPair(selectedPeriod) {
@@ -725,6 +897,11 @@
       if (dist === "ALL") url.searchParams.delete("district");
       else url.searchParams.set("district", dist);
       window.history.replaceState({}, "", url);
+
+      const scSel = document.getElementById("scDistrictSelect");
+      if (scSel && [...scSel.options].some(o => o.value === dist)) {
+        scSel.value = dist;
+      }
       renderAll();
     }
 
@@ -744,7 +921,7 @@
     }
 
     // =========================================================
-    // FEATURE 4: VC REVIEW PRESENTATION MODE (SPOTLIGHT SLIDES)
+    // VC REVIEW PRESENTATION MODE
     // =========================================================
     function openVCMode() {
       currentVCSlide = 0;
@@ -798,7 +975,6 @@
       const container = document.getElementById("vcSlideContent");
 
       if (currentVCSlide === 0) {
-        // SLIDE 1: EXECUTIVE KPI & PACING SUMMARY
         container.innerHTML = `
           <div class="mb-6 flex justify-between items-end">
             <div>
@@ -857,7 +1033,6 @@
           </div>
         `;
       } else if (currentVCSlide === 1) {
-        // SLIDE 2: TOP 5 PERFORMING DISTRICTS
         const top5 = latestRankList.slice(0, 5);
         container.innerHTML = `
           <div class="mb-5">
@@ -889,7 +1064,6 @@
           </div>
         `;
       } else if (currentVCSlide === 2) {
-        // SLIDE 3: BOTTOM 5 LOW PERFORMING DISTRICTS
         const bot5 = latestRankList.slice(-5).reverse();
         container.innerHTML = `
           <div class="mb-5">
@@ -924,7 +1098,6 @@
           </div>
         `;
       } else if (currentVCSlide === 3) {
-        // SLIDE 4: ZERO ACHIEVEMENT SERVICES
         const zeroList = allAggregatedRows.filter(r => (r.t_txn > 0 || r.t_rev > 0) && r.a_txn === 0 && r.a_rev === 0);
         container.innerHTML = `
           <div class="mb-5">
@@ -950,7 +1123,6 @@
           }
         `;
       } else {
-        // SLIDE 5: CRITICAL LAGGING SERVICES (<50%)
         const critList = allAggregatedRows
           .filter(r => r.t_txn > 0 && calcPctNum(r.a_txn, r.t_txn) < 50)
           .sort((a, b) => calcPctNum(a.a_txn, a.t_txn) - calcPctNum(b.a_txn, b.t_txn))
@@ -987,6 +1159,11 @@
 
     // 3-Page Auto-Adjustable Print Controller
     function prepareThreePagePrint() {
+      if (activeTab === "scorecard") {
+        printDistrictScorecard();
+        return;
+      }
+      document.body.classList.remove("printing-scorecard");
       const targetBodyId = activeTab === "activity" ? "tableBody" : "leaderboardBody";
       const tbody = document.getElementById(targetBodyId);
       const rows = Array.from(tbody.querySelectorAll("tr"));
@@ -1021,6 +1198,14 @@
       if (verticalChartInstance) verticalChartInstance.resize();
       if (trendChartInstance) trendChartInstance.resize();
       setTimeout(() => window.print(), 250);
+    }
+
+    function printDistrictScorecard() {
+      document.body.classList.add("printing-scorecard");
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => document.body.classList.remove("printing-scorecard"), 500);
+      }, 150);
     }
 
     function updateSyncProgress(pct, msg) {
@@ -1145,9 +1330,11 @@
     function populateDropdowns() {
       const distSelect = document.getElementById("districtFilter");
       const advDistSelect = document.getElementById("advDistrictSelect");
+      const scDistSelect = document.getElementById("scDistrictSelect");
       const prevDist = distSelect.value;
 
       distSelect.innerHTML = `<option value="ALL">ALL DISTRICTS (STATE TOTAL)</option>`;
+      scDistSelect.innerHTML = `<option value="ALL">ALL DISTRICTS (STATE TOTAL)</option>`;
       advDistSelect.innerHTML = "";
 
       const distList = [...new Set(rawData.map(r => r.district))].sort();
@@ -1159,8 +1346,15 @@
         const opt2 = document.createElement("option");
         opt2.value = d; opt2.textContent = d;
         advDistSelect.appendChild(opt2);
+
+        const opt3 = document.createElement("option");
+        opt3.value = d; opt3.textContent = d;
+        scDistSelect.appendChild(opt3);
       });
-      if ([...distSelect.options].some(o => o.value === prevDist)) distSelect.value = prevDist;
+      if ([...distSelect.options].some(o => o.value === prevDist)) {
+        distSelect.value = prevDist;
+        scDistSelect.value = prevDist;
+      }
 
       const vertSelect = document.getElementById("verticalFilter");
       const prevVert = vertSelect.value;
@@ -1187,6 +1381,10 @@
 
     function ceilNum(n) { return Math.ceil(Number(n || 0)); }
     function formatNum(n) { return ceilNum(n).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+    function formatLakh(n) {
+      const val = Number(n || 0) / 100000;
+      return val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
     function calcPctNum(ach, tgt) {
       if (!tgt || tgt === 0) return ach > 0 ? 100 : 0;
       return Math.ceil((ach / tgt) * 100);
@@ -1213,19 +1411,41 @@
       activeTab = tab;
       const actSec = document.getElementById("activitySection");
       const leadSec = document.getElementById("leaderboardSection");
+      const scSec = document.getElementById("scorecardSection");
+
       const actBtn = document.getElementById("tabActivityBtn");
       const leadBtn = document.getElementById("tabLeaderboardBtn");
+      const scBtn = document.getElementById("tabScorecardBtn");
       const pills = document.getElementById("statusPills");
 
+      const inactiveClass = "px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+      const activeClass = "px-4 py-2 rounded-lg text-xs font-bold bg-white text-blue-950 shadow-sm transition";
+
+      actSec.classList.add("hidden");
+      leadSec.classList.add("hidden");
+      scSec.classList.add("hidden");
+      pills.classList.add("hidden");
+
+      actBtn.className = inactiveClass;
+      leadBtn.className = inactiveClass;
+      scBtn.className = inactiveClass;
+
       if (tab === "activity") {
-        actSec.classList.remove("hidden"); leadSec.classList.add("hidden"); pills.classList.remove("hidden");
-        actBtn.className = "px-4 py-2 rounded-lg text-xs font-bold bg-white text-blue-950 shadow-sm transition";
-        leadBtn.className = "px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
-      } else {
-        actSec.classList.add("hidden"); leadSec.classList.remove("hidden"); pills.classList.add("hidden");
-        leadBtn.className = "px-4 py-2 rounded-lg text-xs font-bold bg-white text-blue-950 shadow-sm transition";
-        actBtn.className = "px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        actSec.classList.remove("hidden");
+        pills.classList.remove("hidden");
+        actBtn.className = activeClass;
+      } else if (tab === "leaderboard") {
+        leadSec.classList.remove("hidden");
+        leadBtn.className = activeClass;
         renderLeaderboard();
+      } else if (tab === "scorecard") {
+        scSec.classList.remove("hidden");
+        scBtn.className = activeClass;
+        const mainDist = document.getElementById("districtFilter").value;
+        const scDist = document.getElementById("scDistrictSelect");
+        if (mainDist !== "ALL") scDist.value = mainDist;
+        else if (scDist.value === "ALL" && scDist.options.length > 1) scDist.selectedIndex = 1;
+        renderDistrictScorecard();
       }
     }
 
@@ -1250,6 +1470,177 @@
       renderTable();
       renderCharts();
       renderLeaderboard();
+      renderDistrictScorecard();
+    }
+
+    // =========================================================
+    // TAB 3: DISTRICT SCORECARD (SLIDE FORMAT) RENDERER
+    // =========================================================
+    function onScorecardDistrictChange() {
+      const scDist = document.getElementById("scDistrictSelect").value;
+      document.getElementById("districtFilter").value = scDist;
+      onDistrictChange();
+    }
+
+    function syncScorecardDmName(val) {
+      const dist = document.getElementById("scDistrictSelect").value;
+      dmDirectoryMap[dist] = val;
+      localStorage.setItem(DM_NAMES_STORAGE_KEY, JSON.stringify(dmDirectoryMap));
+      document.getElementById("scSlideDmName").innerText = val.trim() || "{NAME}";
+    }
+
+    function saveScorecardDmInline(val) {
+      const clean = val.trim();
+      const dist = document.getElementById("scDistrictSelect").value;
+      if (clean && clean !== "{NAME}") {
+        dmDirectoryMap[dist] = clean;
+        localStorage.setItem(DM_NAMES_STORAGE_KEY, JSON.stringify(dmDirectoryMap));
+        document.getElementById("scDmNameInput").value = clean;
+      }
+    }
+
+    function getScorecardCellBg(pct, h1Tgt) {
+      if (!h1Tgt || h1Tgt <= 0) return "";
+      if (pct >= 80) return "bg-[#d8efe2] text-emerald-950 font-bold"; // Soft Green
+      if (pct >= 55) return "bg-[#e3eef9] text-blue-950 font-semibold"; // Soft Blue
+      if (pct >= 35) return "bg-[#fef2d6] text-amber-950 font-semibold"; // Soft Yellow
+      return "bg-[#fde2e1] text-rose-950 font-semibold"; // Soft Red/Pink
+    }
+
+    function renderDistrictScorecard() {
+      if (!rawData || rawData.length === 0) return;
+
+      const selectedDist = document.getElementById("scDistrictSelect").value;
+      const metric = document.getElementById("scMetricSelect").value; // "rev" or "amt"
+      const tKey = "t_" + metric;
+      const aKey = "a_" + metric;
+
+      const displayTitle = selectedDist === "ALL" ? "Chhattisgarh State Total" : selectedDist;
+      document.getElementById("scSlideDistrictTitle").innerText = displayTitle;
+
+      const savedDm = dmDirectoryMap[selectedDist] || "";
+      document.getElementById("scDmNameInput").value = savedDm;
+      document.getElementById("scSlideDmName").innerText = savedDm || "{NAME}";
+
+      const distRows = rawData.filter(r => selectedDist === "ALL" || r.district === selectedDist);
+
+      const vertAgg = new Map();
+      distRows.forEach(r => {
+        const h1 = r.metrics["HALF YEARLY 1 (APR-SEP)"];
+        const fy = r.metrics["YEARLY"];
+        if (!vertAgg.has(r.vertical)) {
+          vertAgg.set(r.vertical, { vertical: r.vertical, h1Tgt: 0, h1Act: 0, fyTgt: 0 });
+        }
+        const item = vertAgg.get(r.vertical);
+        item.h1Tgt += Number(h1[tKey] || 0);
+        item.h1Act += Number(h1[aKey] || 0);
+        item.fyTgt += Number(fy[tKey] || 0);
+      });
+
+      const existingVerts = Array.from(vertAgg.keys());
+      const orderedVerts = [];
+
+      SCORECARD_VERTICAL_ORDER.forEach(stdName => {
+        const match = existingVerts.find(v => v.trim().toUpperCase() === stdName.trim().toUpperCase());
+        orderedVerts.push(match || stdName);
+      });
+      existingVerts.forEach(v => {
+        if (!orderedVerts.some(o => o.trim().toUpperCase() === v.trim().toUpperCase())) {
+          orderedVerts.push(v);
+        }
+      });
+
+      const tbody = document.getElementById("scVerticalBody");
+      tbody.innerHTML = "";
+
+      let totH1Tgt = 0, totH1Act = 0, totFyTgt = 0;
+      const priorityCandidates = [];
+
+      orderedVerts.forEach((vName, idx) => {
+        const data = vertAgg.get(vName) || { vertical: vName, h1Tgt: 0, h1Act: 0, fyTgt: 0 };
+        const h1Tgt = data.h1Tgt;
+        const h1Act = data.h1Act;
+        const fyTgt = data.fyTgt;
+
+        totH1Tgt += h1Tgt;
+        totH1Act += h1Act;
+        totFyTgt += fyTgt;
+
+        const hasFyTgt = fyTgt > 0;
+        const hasH1Tgt = h1Tgt > 0;
+        const h1Pct = hasH1Tgt ? Math.round((h1Act / h1Tgt) * 100) : null;
+        const h1Gap = hasH1Tgt ? (h1Tgt - h1Act) : null;
+        const fyBal = fyTgt - h1Act;
+
+        if (hasH1Tgt && h1Gap > 0) {
+          priorityCandidates.push({
+            vertical: vName,
+            h1GapLakh: formatLakh(h1Gap),
+            fyBalLakh: formatLakh(fyBal),
+            rawGap: h1Gap
+          });
+        }
+
+        const pctCellBg = getScorecardCellBg(h1Pct, h1Tgt);
+        const rowBg = idx % 2 === 1 ? "bg-slate-50/80" : "bg-white";
+
+        const tr = document.createElement("tr");
+        tr.className = rowBg;
+        tr.innerHTML = `
+          <td class="px-3 py-1.5 font-medium text-slate-800 border-r border-slate-200">${vName}</td>
+          <td class="px-2.5 py-1.5 text-right font-semibold text-slate-900 border-r border-slate-200">${hasFyTgt ? formatLakh(fyTgt) : "—"}</td>
+          <td class="px-2.5 py-1.5 text-right border-r border-slate-200">${hasH1Tgt ? formatLakh(h1Tgt) : "—"}</td>
+          <td class="px-2.5 py-1.5 text-right border-r border-slate-200">${(hasH1Tgt || h1Act > 0) ? formatLakh(h1Act) : "—"}</td>
+          <td class="px-2.5 py-1.5 text-center border-r border-slate-200 ${pctCellBg}">${hasH1Tgt ? h1Pct + "%" : "—"}</td>
+          <td class="px-2.5 py-1.5 text-right border-r border-slate-200">${hasH1Tgt ? formatLakh(h1Gap) : "—"}</td>
+          <td class="px-2.5 py-1.5 text-right">${(hasFyTgt || h1Act > 0) ? formatLakh(fyBal) : "—"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const overallH1Pct = totH1Tgt > 0 ? Math.round((totH1Act / totH1Tgt) * 100) : 0;
+      const overallH1Gap = totH1Tgt - totH1Act;
+      const overallFyBal = totFyTgt - totH1Act;
+
+      document.getElementById("scTotFyTgt").innerText = formatLakh(totFyTgt);
+      document.getElementById("scTotH1Tgt").innerText = formatLakh(totH1Tgt);
+      document.getElementById("scTotH1Act").innerText = formatLakh(totH1Act);
+      document.getElementById("scTotH1Pct").innerText = overallH1Pct + "%";
+      document.getElementById("scTotH1Gap").innerText = formatLakh(overallH1Gap);
+      document.getElementById("scTotFyBal").innerText = formatLakh(overallFyBal);
+
+      document.getElementById("scSlideFyTgt").innerText = `₹${formatLakh(totFyTgt)} L`;
+      document.getElementById("scSlideH1Pct").innerText = `${overallH1Pct}%`;
+      document.getElementById("scSlideH1Gap").innerText = `₹${formatLakh(overallH1Gap)} L`;
+      document.getElementById("scSlideFyBal").innerText = `₹${formatLakh(overallFyBal)} L`;
+
+      priorityCandidates.sort((a, b) => b.rawGap - a.rawGap);
+      const topPriorities = priorityCandidates.slice(0, 2);
+      const prioContainer = document.getElementById("scPrioritiesContainer");
+
+      if (topPriorities.length === 0) {
+        prioContainer.innerHTML = `<div class="text-xs text-emerald-700 font-bold bg-emerald-50 p-3 rounded-lg">All H1 targets achieved with surplus!</div>`;
+      } else {
+        prioContainer.innerHTML = topPriorities.map(p => {
+          const upperKey = p.vertical.trim().toUpperCase();
+          const hint = VERTICAL_ACTION_HINTS[upperKey] || {
+            action: `Review pending ${p.vertical} pipeline with VLEs and accelerate daily execution.`,
+            kpi: `Weekly target closure in ${p.vertical}`
+          };
+          return `
+            <div class="space-y-1">
+              <div class="text-base md:text-lg font-extrabold text-teal-700">${p.vertical}</div>
+              <div class="text-xs font-bold text-slate-600">H1 gap ₹${p.h1GapLakh} L &nbsp;/&nbsp; FY balance ₹${p.fyBalLakh} L</div>
+              <p contenteditable="true" class="text-xs md:text-sm text-slate-800 leading-snug pt-0.5 focus:bg-amber-50 rounded px-0.5 focus:outline-none">
+                ${hint.action}
+              </p>
+              <div contenteditable="true" class="text-[11px] font-bold text-slate-600 pt-0.5 focus:bg-amber-50 rounded px-0.5 focus:outline-none">
+                ${hint.kpi}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
     }
 
     function renderTable() {
@@ -1532,11 +1923,19 @@
             <div class="inline-flex gap-1">
               <button onclick="copySingleDMMsg('${safeDist}', ${idx + 1}, ${rankList.length}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-2 py-1 rounded">📲 DM Msg</button>
               <button onclick="openAdvisoryModal('${safeDist}')" class="bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold px-2 py-1 rounded">📝 Memo</button>
+              <button onclick="openScorecardForDistrict('${safeDist}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold px-2 py-1 rounded">📋 Card</button>
             </div>
           </td>
         `;
         tbody.appendChild(tr);
       });
+    }
+
+    function openScorecardForDistrict(dist) {
+      document.getElementById("districtFilter").value = dist;
+      document.getElementById("scDistrictSelect").value = dist;
+      onDistrictChange();
+      switchTab("scorecard");
     }
 
     function selectDistrictFromRank(dist) {
@@ -1580,7 +1979,7 @@
 
       let msg = "";
       if (currentLang === "HI") {
-        msg = `*CSC छत्तीसगढ़ — व्यक्तिगत जिला प्रदर्शन रिपोर्ट*\n` +
+        msg = `*CSC छत्तीसगढ़ — व्यक्तिगत जिला प्रदर्शन रिपोर्ट*\n` +
               `📍 *जिला:* ${distName} | 🏆 *राज्य रैंक:* #${rank} / ${totalDists}\n` +
               `📅 *अवधि:* ${selectedPeriod} (${selectedVert})\n\n` +
               `📊 *कुल TXN:* ${formatNum(aTxn)} / ${formatNum(tTxn)} (*${txnPct}%*)\n` +
@@ -1775,9 +2174,9 @@
 
       let letter = "";
       if (lang === "HI") {
-        letter = `कार्यालय: CSC e-Governance Services India Limited (राज्य कार्यालय, रायपुर, छत्तीसगढ़)\n` +
+        letter = `कार्यालय: CSC e-Governance Services India Limited (राज्य कार्यालय, रायपुर, छत्तीसगढ़)\n` +
                  `दिनांक: ${todayStr}\n\n` +
-                 `प्रति,\nजिला प्रबंधक (District Manager),\nजिला — ${distName} (छत्तीसगढ़)\n\n` +
+                 `प्रति,\nजिला प्रबंधक (District Manager),\nजिला — ${distName} (छत्तीसगढ़)\n\n` +
                  `विषय: वित्तीय वर्ष 2026-27 (${selectedPeriod}) के अंतर्गत PMS लक्ष्यों की न्यून प्रगति (Zero & Critical Services) के संबंध में स्पष्टीकरण एवं कार्ययोजना बाबत।\n\n` +
                  `महोदय,\n` +
                  `राज्य कार्यालय द्वारा की गई PMS समीक्षा में पाया गया है कि जिला ${distName} (${selectedVert}) की समग्र राज्य रैंक ${overallRankStr} है एवं प्रगति निर्धारित लक्ष्यों से काफी पीछे है:\n` +
@@ -1788,7 +2187,7 @@
                  `2. अत्यंत न्यून प्रगति वाली सेवाएं (CRITICAL SERVICES <50% — कुल ${criticalSvcs.length}):\n` +
                  `${formatSvcLinesHI(criticalSvcs)}\n\n` +
                  `अतः आपको निर्देशित किया जाता है कि शेष ${remDays} दिवसों में प्रतिदिन न्यूनतम ${formatNum(dailyTxn)} ट्रांजेक्शन सुनिश्चित करते हुए उपरोक्त सभी शून्य एवं क्रिटिकल सेवाओं को तत्काल सक्रिय करें तथा 03 दिवस के भीतर ब्लॉक-वार कार्ययोजना राज्य कार्यालय को प्रस्तुत करें।\n\n` +
-                 `भवदीय,\nराज्य टीम (PMS मॉनिटरिंग सेल)\nCSC SPV छत्तीसगढ़`;
+                 `भवदीय,\nराज्य टीम (PMS मॉनिटरिंग सेल)\nCSC SPV छत्तीसगढ़`;
       } else {
         letter = `OFFICE OF CSC e-GOVERNANCE SERVICES INDIA LIMITED (STATE OFFICE, RAIPUR, CHHATTISGARH)\n` +
                  `Date: ${todayStr}\n\n` +
@@ -1857,7 +2256,7 @@
 
       let msg = "";
       if (currentLang === "HI") {
-        msg = `*CSC छत्तीसगढ़ — PMS समीक्षा रिपोर्ट*\n` +
+        msg = `*CSC छत्तीसगढ़ — PMS समीक्षा रिपोर्ट*\n` +
               `📍 *जिला:* ${dist} (${vert})\n` +
               `📅 *अवधि:* ${period}\n` +
               `📊 *कुल ट्रांजेक्शन (TXN):* ${document.getElementById("kpiTxnAch").innerText} / ${document.getElementById("kpiTxnTgt").innerText} (*${txnPct}*)\n` +
@@ -1907,13 +2306,13 @@
 
       let msg = "";
       if (currentLang === "HI") {
-        msg = `*CSC छत्तीसगढ़ — जिला प्रदर्शन रैंकिंग रिपोर्ट (${metricLabel})*\n` +
+        msg = `*CSC छत्तीसगढ़ — जिला प्रदर्शन रैंकिंग रिपोर्ट (${metricLabel})*\n` +
               `🏢 *वर्टिकल:* ${vert} | 📅 *अवधि:* ${period}\n` +
               `━━━━━━━━━━━━━━━━━━━━\n\n` +
               `🏆 *शीर्ष 5 जिले (Top Performing Districts):*\n${fmtList(top5, 0)}\n\n` +
               `⚖️ *मध्यम प्रदर्शन वाले जिले (Median Districts):*\n${fmtList(median5, midStart)}\n\n` +
               `🚨 *न्यूनतम प्रदर्शन वाले 5 जिले (Low Performing / Immediate Focus):*\n${fmtList(bottom5, null)}\n\n` +
-              `📌 सभी जिला प्रबंधकों से अनुरोध है कि पिछड़ी सेवाओं में दैनिक लक्ष्य के अनुसार प्रगति सुनिश्चित करें।\n` +
+              `📌 सभी जिला प्रबंधकों से अनुरोध है कि पिछड़ी सेवाओं में दैनिक लक्ष्य के अनुसार प्रगति सुनिश्चित करें।\n` +
               `🔗 *पोर्टल लिंक:* ${window.location.origin + window.location.pathname}`;
       } else {
         msg = `*CSC CHHATTISGARH — DISTRICT RANKING REPORT (${metricLabel})*\n` +
